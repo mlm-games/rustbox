@@ -449,7 +449,9 @@ impl App {
         // Face culling inside the push helpers must see the shaken eye, or a
         // boundary wall can drop the face the camera is looking at.
         let eye = frame.cam.eye();
-        frame.push(ground());
+        if in_edit {
+            frame.push(ground());
+        }
         world.draw(
             &mut frame,
             &level,
@@ -1511,12 +1513,15 @@ impl App {
                     self.menus.info_size = level.play_size();
                     self.menus.info_size_auto = level.data.size.is_none();
                     self.menus.info_height = level.data.boundary.height;
+                    self.menus.info_snap =
+                        Some((level.data.boundary, level.data.water_level, level.data.size));
                     self.menus.info_blocks = level.map.len() as u32;
                     self.menus.info_entities = level.data.entities.len() as u32;
                 }
                 self.menus.overlay = OverlayMenu::LevelInfo;
             }
             UiAction::LevelInfoClose => {
+                self.restore_level_info_snapshot();
                 self.menus.overlay = OverlayMenu::None;
             }
             UiAction::LevelInfoSave => {
@@ -1526,6 +1531,19 @@ impl App {
                     };
                     sim.world
                         .resource_scope(|world, mut level: Mut<LevelDocument>| {
+                            let snap = self.menus.info_snap;
+                            let changed = snap.is_some_and(|(b, w, s)| {
+                                level.data.boundary != b
+                                    || level.data.water_level != w
+                                    || level.data.size != s
+                            }) || self.menus.info_clear_condition
+                                != level.data.clear_condition;
+                            let source = *world.resource::<maker::campaign::LevelSource>();
+                            let editor_owned =
+                                source == maker::campaign::LevelSource::Editor;
+                            if changed || !editor_owned {
+                                maker::commands::invalidate_verification(&mut level);
+                            }
                             level.data.name = self
                                 .menus
                                 .info_name
@@ -1555,11 +1573,16 @@ impl App {
                             }
                             let key = world.resource::<win::MakerUi>().current_key.clone();
                             let store = world.resource::<storage::LevelStorage>();
-                            match key {
-                                Some(k) => storage::save_level(store, &mut level, &k),
-                                None => match storage::save_to_collection(store, &mut level) {
+                            match (editor_owned, key) {
+                                (true, Some(k)) => storage::save_level(store, &mut level, &k),
+                                _ => match storage::save_to_collection(store, &mut level) {
                                     Ok(k) => {
                                         world.resource_mut::<win::MakerUi>().current_key = Some(k);
+                                        if !editor_owned {
+                                            *world.resource_mut::<
+                                                maker::campaign::LevelSource,
+                                            >() = maker::campaign::LevelSource::Editor;
+                                        }
                                         Ok(())
                                     }
                                     Err(e) => Err(e),
@@ -2762,6 +2785,19 @@ impl App {
         self.phase_t = 0.0;
     }
 
+    fn restore_level_info_snapshot(&mut self) {
+        let Some((boundary, water, size)) = self.menus.info_snap.take() else {
+            return;
+        };
+        if let Ok(mut sim) = self.sim.try_borrow_mut() {
+            let mut level = sim.world.resource_mut::<LevelDocument>();
+            level.data.boundary = boundary;
+            level.data.water_level = water;
+            level.data.size = size;
+            level.mark_all_dirty();
+        }
+    }
+
     fn handle_pause_escape(&mut self, edges: &[PhysicalKey]) {
         if self.menus.phase != menus::AppState::InGame || !edges.contains(&PhysicalKey::Escape) {
             return;
@@ -2770,6 +2806,9 @@ impl App {
             self.menus.sign_editor_open = false;
             self.menus.sign_editor_text.clear();
             return;
+        }
+        if self.menus.overlay == menus::OverlayMenu::LevelInfo {
+            self.restore_level_info_snapshot();
         }
         let Ok(mut sim) = self.sim.try_borrow_mut() else {
             return;

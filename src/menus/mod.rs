@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::maker::catalog::{LevelSummary, filter_catalog};
 use crate::maker::entity_data::EntityData;
-use crate::maker::level::{BoundaryPreset, ClearCondition, LevelTag};
+use crate::maker::level::{BoundaryConfig, BoundaryPreset, ClearCondition, LevelTag};
 use crate::maker::online::{LevelMeta, OnlineRequest};
 use crate::maker::thumbnail::ThumbPreview;
 use crate::maker::track::TrackData;
@@ -84,6 +84,7 @@ pub struct MenuState {
     pub info_size: [i32; 3],
     pub info_size_auto: bool,
     pub info_height: i32,
+    pub info_snap: Option<(BoundaryConfig, Option<i32>, Option<[i32; 3]>)>,
     pub info_blocks: u32,
     pub info_entities: u32,
     // Maker toolbar / HUD
