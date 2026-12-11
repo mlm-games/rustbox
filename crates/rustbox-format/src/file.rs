@@ -823,22 +823,26 @@ pub fn validate_level(level: &LevelData) -> anyhow::Result<()> {
     let mut lock_links = [0u32; 10];
 
     for e in &level.entities {
+        // The runtime clamps Key/LockGate link 0 to channel 1, so the
+        // pair/key checks must count 0 as channel 1 or a gate that secretly
+        // needs a ch1 key validates keyless. (Link-0 teleporters are inert.)
+        let channel = if e.link == 0 { 1 } else { e.link };
         match e.kind {
             crate::entity::EntityKind::Teleporter if e.link >= 1 && e.link <= 9 => {
                 tele_links[e.link as usize] += 1
             }
-            crate::entity::EntityKind::Key if e.link >= 1 && e.link <= 9 => {
-                key_links[e.link as usize] += 1
+            crate::entity::EntityKind::Key if channel <= 9 => {
+                key_links[channel as usize] += 1
             }
-            crate::entity::EntityKind::LockGate if e.link >= 1 && e.link <= 9 => {
-                lock_links[e.link as usize] += 1
+            crate::entity::EntityKind::LockGate if channel <= 9 => {
+                lock_links[channel as usize] += 1
             }
             _ => {}
         }
 
         // Contained keys satisfy lock gates on the container's channel.
-        if e.contents == ContainedItem::Key && (1..=9).contains(&e.link) {
-            key_links[e.link as usize] += 1;
+        if e.contents == ContainedItem::Key && e.link <= 9 {
+            key_links[channel as usize] += 1;
         }
     }
 

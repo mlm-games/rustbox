@@ -1731,27 +1731,20 @@ pub fn play_hazard_goal(world: &mut World) {
     match outcome {
         Outcome::None => {}
         Outcome::Respawn { manual_reset } => {
-            {
-                let mut ui = world.resource_mut::<MakerUi>();
-                if !manual_reset {
+            if manual_reset {
+                super::win::reset_run(world);
+                world.resource_mut::<MakerUi>().set_status("Back to start!");
+            } else {
+                {
+                    let mut ui = world.resource_mut::<MakerUi>();
                     ui.deaths += 1;
+                    ui.set_status("You fell off the level!");
                 }
-                ui.set_status(if manual_reset {
-                    "Back to checkpoint!"
-                } else {
-                    "You fell off the level!"
-                });
+                respawn(world, player_e);
             }
-            respawn(world, player_e);
         }
         Outcome::Damage => {
-            {
-                let mut ui = world.resource_mut::<MakerUi>();
-                ui.deaths += 1;
-                ui.set_status("Ouch!");
-            }
-            world.resource_mut::<Trauma>().add(0.35);
-            respawn(world, player_e);
+            damage_player(world, player_e, 1);
         }
     }
 }

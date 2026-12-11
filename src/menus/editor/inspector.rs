@@ -211,7 +211,7 @@ pub fn inspector_panel(st: &MenuState, actions: Arc<Mutex<Vec<UiAction>>>) -> Vi
             ));
         }
 
-        if matches!(e.kind, EntityKind::DriftPlate | EntityKind::Prowler) {
+        if e.track.is_some() || matches!(e.kind, EntityKind::DriftPlate | EntityKind::Prowler) {
             let cur = e
                 .track
                 .map(|id| format!("#{id}"))

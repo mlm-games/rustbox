@@ -180,7 +180,13 @@ impl<S: game_utils::storage::Storage> StorageBackend for SaveStoreBackend<S> {
     fn save(&self, key: &str, data: &str) -> anyhow::Result<()> {
         self.store(key)
             .write(data.as_bytes())
-            .map_err(|e| anyhow::anyhow!("{e}"))
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        match self.load(key)? {
+            Some(saved) if saved == data => Ok(()),
+            _ => anyhow::bail!(
+                "save verification failed: stored data does not match (storage quota exceeded?)"
+            ),
+        }
     }
 
     fn load(&self, key: &str) -> anyhow::Result<Option<String>> {

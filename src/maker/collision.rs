@@ -1509,7 +1509,28 @@ pub fn overlaps_kind(center: Vec3, he: Vec3, level: &LevelDocument, kind: BlockK
     for x in (min.x.floor() as i32)..=(max.x.floor() as i32) {
         for y in (min.y.floor() as i32)..=(max.y.floor() as i32) {
             for z in (min.z.floor() as i32)..=(max.z.floor() as i32) {
-                if level.get_kind(IVec3::new(x, y, z)) == Some(kind) {
+                let cell = IVec3::new(x, y, z);
+                let Some(b) = level.get_block(cell) else {
+                    continue;
+                };
+                if b.kind != kind {
+                    continue;
+                }
+                let cx = ((min.x.max(cell.x as f32) + max.x.min(cell.x as f32 + 1.0)) * 0.5
+                    - cell.x as f32)
+                    .clamp(0.0, 1.0);
+                let cz = ((min.z.max(cell.z as f32) + max.z.min(cell.z as f32 + 1.0)) * 0.5
+                    - cell.z as f32)
+                    .clamp(0.0, 1.0);
+                let (lx, lz) = local_from_world(cx, cz, b.rot);
+                let (lx, lz) = (lx.clamp(0.0, 1.0), lz.clamp(0.0, 1.0));
+                let shape = effective_shape(b);
+                if !local_column_solid(shape, lx, lz) {
+                    continue;
+                }
+                let lo = cell.y as f32 + local_bottom_height(shape, lx, lz);
+                let hi = cell.y as f32 + local_surface_height(shape, lx, lz);
+                if min.y < hi - 0.001 && max.y > lo + 0.001 {
                     return true;
                 }
             }

@@ -154,6 +154,18 @@ impl CommandHistory {
     }
 }
 
+fn retarget_cannon(e: &mut EntityData) {
+    if e.kind == rustbox_format::entity::EntityKind::Cannon {
+        let yaw = e.yaw_deg.to_radians();
+        let dir = IVec3::new(
+            (yaw.sin() * 4.0).round() as i32,
+            0,
+            (yaw.cos() * 4.0).round() as i32,
+        );
+        e.cell_b = Some((IVec3::from(e.cell) + dir).to_array());
+    }
+}
+
 fn apply_command_inner(level: &mut LevelDocument, cmd: &EditCommand) {
     match cmd {
         EditCommand::Batch(cmds) => {
@@ -232,6 +244,7 @@ fn apply_command_inner(level: &mut LevelDocument, cmd: &EditCommand) {
         EditCommand::SetEntityYaw { id, new, .. } => {
             if let Some(e) = level.entity_mut(*id) {
                 e.yaw_deg = *new;
+                retarget_cannon(e);
             }
         }
         EditCommand::SetEntityTrack { id, new, .. } => {
@@ -370,6 +383,7 @@ fn revert_command_inner(level: &mut LevelDocument, cmd: &EditCommand) {
         EditCommand::SetEntityYaw { id, old, .. } => {
             if let Some(e) = level.entity_mut(*id) {
                 e.yaw_deg = *old;
+                retarget_cannon(e);
             }
         }
         EditCommand::SetEntityTrack { id, old, .. } => {

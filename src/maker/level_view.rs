@@ -131,6 +131,7 @@ pub struct LevelView {
     /// Set until the first build, so a level that arrived already clean still
     /// gets its models.
     models_all_pending: bool,
+    seen_level_generation: u64,
 }
 
 impl LevelView {
@@ -169,6 +170,7 @@ impl LevelView {
             block_models: HashMap::new(),
             pending_model_chunks: HashSet::new(),
             models_all_pending: true,
+            seen_level_generation: 0,
         }
     }
 
@@ -177,6 +179,11 @@ impl LevelView {
     }
 
     pub fn tick(&mut self, level: &mut LevelDocument, focus: Vec3) {
+        if level.generation != self.seen_level_generation {
+            self.seen_level_generation = level.generation;
+            self.cache.clear();
+            self.invalidate_models();
+        }
         let dirty = level.drain_dirty_sorted(focus);
         if !dirty.is_empty() {
             self.generation += 1;
@@ -588,7 +595,9 @@ impl LevelView {
             data.cell_b = Some((cell + dir).to_array());
         }
         let world = cell.as_vec3() + Vec3::new(0.5, 0.0, 0.5);
-        data.track = level.track_near(world, 1.5);
+        if matches!(data.kind, EntityKind::Prowler | EntityKind::DriftPlate) {
+            data.track = level.track_near(world, 1.5);
+        }
         self.history
             .apply(level, EditCommand::PlaceEntity { entity: data });
         self.last_action = format!("place {:?}", kind);
@@ -634,6 +643,10 @@ impl LevelView {
             let last = level.track(id).and_then(|t| t.points.last().copied());
             if last != Some(place.to_array()) {
                 let index = level.track(id).map(|t| t.points.len()).unwrap_or(0);
+                if index >= rustbox_format::file::MAX_TRACK_POINTS {
+                    self.last_action = "track is at the point limit".to_string();
+                    return;
+                }
                 self.history.apply(
                     level,
                     EditCommand::AddTrackPoint {

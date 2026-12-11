@@ -22,7 +22,7 @@ impl Default for LevelLimits {
         Self {
             max_blocks: 20_000,
             max_entities: 1_000,
-            max_tracks: 200,
+            max_tracks: rustbox_format::file::MAX_TRACKS as u32,
             max_track_points: 2_000,
             max_estimated_vertices: 80_000,
             warn_ratio: 0.8,

@@ -1260,6 +1260,35 @@ impl App {
         use menus::UiAction;
         match action {
             UiAction::StartGame => {
+                if let Ok(mut sim) = self.sim.try_borrow_mut()
+                    && let Ok(mut view) = self.world.try_borrow_mut()
+                {
+                    sim.world
+                        .resource_scope(|world, mut level: Mut<LevelDocument>| {
+                            let _ = world;
+                            view.release_stroke(&mut level);
+                            level.seed_default();
+                            view.sync_source(&level);
+                        });
+                    view.history.undo.clear();
+                    view.history.redo.clear();
+                    view.invalidate_models();
+                    sim.world.resource_mut::<SelectedEntity>().0 = None;
+                    sim.world.resource_mut::<ActiveTrack>().0 = None;
+                    *sim.world.resource_mut::<maker::campaign::LevelSource>() =
+                        maker::campaign::LevelSource::Editor;
+                    let ui = &mut sim.world.resource_mut::<win::MakerUi>();
+                    ui.current_key = None;
+                    ui.goal_latched = false;
+                    ui.clear_deaths = 0;
+                    ui.first_clear = false;
+                    ui.new_record = false;
+                    ui.player_is_author = false;
+                    ui.clear_pending = false;
+                    ui.play_timer = 0.0;
+                    ui.deaths = 0;
+                    ui.clear_time_secs = 0.0;
+                }
                 self.pending_mode = Some(MakerMode::Edit);
                 self.begin_loading();
             }
@@ -1495,10 +1524,26 @@ impl App {
                     };
                     sim.world
                         .resource_scope(|world, mut level: Mut<LevelDocument>| {
-                            level.data.name = self.menus.info_name.clone();
-                            level.data.author = self.menus.info_author.clone();
+                            level.data.name = self
+                                .menus
+                                .info_name
+                                .chars()
+                                .take(rustbox_format::file::MAX_NAME_LEN)
+                                .collect();
+                            level.data.author = self
+                                .menus
+                                .info_author
+                                .chars()
+                                .take(rustbox_format::file::MAX_AUTHOR_LEN)
+                                .collect();
                             level.data.description = self.menus.info_description.clone();
-                            level.data.tags = self.menus.info_tags.clone();
+                            level.data.tags = self
+                                .menus
+                                .info_tags
+                                .iter()
+                                .take(rustbox_format::MAX_TAGS)
+                                .cloned()
+                                .collect();
                             level.data.clear_condition = self.menus.info_clear_condition;
                             if level.data.created_at == 0 {
                                 level.data.created_at = std::time::SystemTime::now()
@@ -1551,7 +1596,7 @@ impl App {
             UiAction::LevelInfoToggleTag(tag) => {
                 if let Some(pos) = self.menus.info_tags.iter().position(|t| *t == tag) {
                     self.menus.info_tags.remove(pos);
-                } else {
+                } else if self.menus.info_tags.len() < rustbox_format::MAX_TAGS {
                     self.menus.info_tags.push(tag);
                 }
             }
@@ -1672,7 +1717,7 @@ impl App {
                     && *sim.world.resource::<MakerMode>() == MakerMode::Play
                     && sim.world.resource::<Paused>().0
                 {
-                    sim.world.resource_mut::<PlayIntent>().reset_pressed = true;
+                    sim.world.resource_mut::<PressedLatch>().reset = true;
                 }
             }
             UiAction::MakerDismissClear => {
@@ -2207,8 +2252,16 @@ impl App {
                         if let Ok(mut sim) = self.sim.try_borrow_mut() {
                             sim.world.resource_mut::<SelectedEntity>().0 = None;
                             sim.world.resource_mut::<ActiveTrack>().0 = None;
+                            *sim.world.resource_mut::<maker::campaign::LevelSource>() =
+                                maker::campaign::LevelSource::Editor;
                             let ui = &mut sim.world.resource_mut::<win::MakerUi>();
                             ui.current_key = Some(name.clone());
+                            ui.goal_latched = false;
+                            ui.clear_deaths = 0;
+                            ui.first_clear = false;
+                            ui.new_record = false;
+                            ui.player_is_author = false;
+                            ui.clear_pending = false;
                             ui.set_status(format!("Loaded '{name}'"));
                         }
                         self.menus.overlay = OverlayMenu::None;
@@ -2368,14 +2421,15 @@ impl App {
                     return;
                 };
                 self.with_level(|history, level| {
+                    let mut ids =
+                        level.data.tracks.iter().map(|t| t.id).collect::<Vec<_>>();
+                    ids.sort();
                     let new = match old {
-                        Some(_) => None,
-                        None => {
-                            let mut ids =
-                                level.data.tracks.iter().map(|t| t.id).collect::<Vec<_>>();
-                            ids.sort();
-                            ids.first().copied()
-                        }
+                        None => ids.first().copied(),
+                        Some(cur) => match ids.iter().position(|id| *id == cur) {
+                            Some(idx) if idx + 1 < ids.len() => Some(ids[idx + 1]),
+                            _ => None,
+                        },
                     };
                     if new != old {
                         history.apply(level, EditCommand::SetEntityTrack { id, old, new });
@@ -2481,6 +2535,7 @@ impl App {
         if let Ok(sim) = self.sim.try_borrow() {
             let store = sim.world.resource::<storage::LevelStorage>();
             self.menus.level_slots = storage::list_slots(store);
+            self.menus.level_slots.extend(storage::list_collection(store));
         }
     }
 
@@ -2493,6 +2548,7 @@ impl App {
                 return;
             };
             let mut level = sim.world.resource_mut::<LevelDocument>();
+            world.release_stroke(&mut level);
             world.undo(&mut level);
         }
         if let Ok(mut sim) = self.sim.try_borrow_mut() {
@@ -2509,6 +2565,7 @@ impl App {
                 return;
             };
             let mut level = sim.world.resource_mut::<LevelDocument>();
+            world.release_stroke(&mut level);
             world.redo(&mut level);
         }
         if let Ok(mut sim) = self.sim.try_borrow_mut() {
@@ -2703,7 +2760,7 @@ impl App {
         };
         let paused = sim.world.resource::<Paused>().0;
         match self.menus.overlay {
-            menus::OverlayMenu::None if !paused => {
+            menus::OverlayMenu::None => {
                 self.menus.overlay = menus::OverlayMenu::Pause;
                 sim.world.resource_mut::<Paused>().0 = true;
             }
@@ -2936,12 +2993,21 @@ impl App {
         let edge = |key: PhysicalKey| edges.contains(&key);
 
         if kb_ok && ctrl && edge(PhysicalKey::KeyS) {
+            let key = match self.sim.try_borrow_mut() {
+                Ok(mut sim) => sim
+                    .world
+                    .resource::<win::MakerUi>()
+                    .current_key
+                    .clone()
+                    .unwrap_or_else(|| storage::AUTOSAVE_KEY.to_string()),
+                Err(_) => return,
+            };
             let outcome = match self.sim.try_borrow_mut() {
                 Ok(mut sim) => sim
                     .world
                     .resource_scope(|world, mut level: Mut<LevelDocument>| {
                         let store = world.resource::<storage::LevelStorage>();
-                        storage::save_level(store, &mut level, storage::AUTOSAVE_KEY)
+                        storage::save_level(store, &mut level, &key)
                     }),
                 Err(_) => return,
             };
@@ -2974,7 +3040,17 @@ impl App {
                 Err(_) => return,
             };
             match outcome {
-                Ok(true) => self.announce("Level loaded"),
+                Ok(true) => {
+                    if let Ok(mut sim) = self.sim.try_borrow_mut() {
+                        sim.world.resource_mut::<SelectedEntity>().0 = None;
+                        sim.world.resource_mut::<ActiveTrack>().0 = None;
+                        *sim.world.resource_mut::<maker::campaign::LevelSource>() =
+                            maker::campaign::LevelSource::Editor;
+                        sim.world.resource_mut::<win::MakerUi>().current_key =
+                            Some(storage::AUTOSAVE_KEY.to_string());
+                    }
+                    self.announce("Level loaded");
+                }
                 Ok(false) => self.announce("No saved level found"),
                 Err(e) => self.announce(format!("Load failed: {e}")),
             }
@@ -3069,7 +3145,7 @@ impl App {
                         .then_some((BlockKind::Bounce, "Bounce: springs you up"))
                 })
                 .or_else(|| {
-                    edge(PhysicalKey::KeyY).then_some((
+                    (edge(PhysicalKey::KeyY) && !ctrl).then_some((
                         BlockKind::OneWay,
                         "One-Way: land on top, pass through from below/sides",
                     ))

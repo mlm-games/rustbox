@@ -272,15 +272,19 @@ pub fn retry_play(world: &mut World, mode: MakerMode) {
         return;
     }
     let reset = {
-        let mut intent = world.resource_mut::<PlayIntent>();
-        let pressed = intent.reset_pressed;
-        intent.reset_pressed = false;
+        let mut latch = world.resource_mut::<super::player::PressedLatch>();
+        let pressed = latch.reset;
+        latch.reset = false;
         pressed
     };
     if !reset {
         return;
     }
     world.resource_mut::<super::Paused>().0 = false;
+    reset_run(world);
+}
+
+pub fn reset_run(world: &mut World) {
     world.resource_scope(|world, mut level: Mut<LevelDocument>| {
         level.entities_dirty = true;
         {
