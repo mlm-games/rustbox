@@ -75,6 +75,7 @@ pub fn title_ui(st: &MenuState, actions: Arc<Mutex<Vec<UiAction>>>) -> View {
     let a_browse = actions.clone();
     let a_campaign = actions.clone();
     let a_online = actions.clone();
+    #[allow(unused_variables)]
     let a_quit = actions.clone();
     let a_settings = actions.clone();
     let a_credits = actions.clone();
@@ -115,6 +116,7 @@ pub fn title_ui(st: &MenuState, actions: Arc<Mutex<Vec<UiAction>>>) -> View {
     );
     hero.push(spacer(sp::MD));
     hero.push(Column(Modifier::new().flex_grow(1.0)));
+    #[cfg(not(target_arch = "wasm32"))]
     hero.push(FilledTonalButton(
         Modifier::new().min_height(Dp(36.0)).padding(Dp(10.0)),
         move || push(&a_quit, UiAction::QuitApp),

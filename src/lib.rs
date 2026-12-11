@@ -1067,12 +1067,14 @@ impl App {
                     ui.player_is_author = false;
                     ui.clear_pending = false;
                     world.resource_mut::<Paused>().0 = false;
-                    *world.resource_mut::<MakerMode>() = MakerMode::Play;
                     Ok(())
                 }),
             Err(_) => return,
         };
-        let _: anyhow::Result<()> = outcome;
+        if outcome.is_ok() {
+            self.pending_mode = Some(MakerMode::Play);
+            self.begin_loading();
+        }
     }
 
     fn handle_online_event(&mut self, ev: maker::online::OnlineEvent, notes: &mut Vec<String>) {
@@ -2039,9 +2041,6 @@ impl App {
                 self.menus
                     .online_pending
                     .push(maker::online::OnlineRequest::Download { meta, play: true });
-                self.menus.overlay = OverlayMenu::None;
-                self.pending_mode = Some(MakerMode::Play);
-                self.begin_loading();
                 self.announce("Downloading level...");
             }
             UiAction::OnlineLike(id) => {
@@ -2734,13 +2733,30 @@ impl App {
 
     fn enter_ingame(&mut self) {
         let mode = self.pending_mode.take().unwrap_or(MakerMode::Edit);
+        let mut frame: Option<(Vec3, f32)> = None;
         if let Ok(mut sim) = self.sim.try_borrow_mut() {
             {
                 let mut level = sim.world.resource_mut::<LevelDocument>();
                 level.mark_all_dirty();
                 level.entities_dirty = true;
+                if mode == MakerMode::Edit {
+                    let (min, max) = level
+                        .content_bounds()
+                        .unwrap_or_else(|| level.play_bounds());
+                    let max = max + IVec3::ONE;
+                    let center = (min.as_vec3() + max.as_vec3()) * 0.5;
+                    let dist =
+                        ((max.as_vec3() - min.as_vec3()).length() * 1.35).clamp(8.0, 80.0);
+                    frame = Some((center, dist));
+                }
             }
             *sim.world.resource_mut::<MakerMode>() = mode;
+        }
+        if let Some((target, dist)) = frame {
+            let mut cam = self.cam.get();
+            cam.target = target;
+            cam.dist = dist;
+            self.cam.set(cam);
         }
         self.menus.phase = menus::AppState::InGame;
         self.phase_t = 0.0;
@@ -2960,7 +2976,9 @@ impl App {
         let (min, max) = if has {
             (min, max)
         } else {
-            let (bmin, bmax) = level.play_bounds();
+            let (bmin, bmax) = level
+                .content_bounds()
+                .unwrap_or_else(|| level.play_bounds());
             (bmin, bmax + IVec3::ONE)
         };
         let center = (min.as_vec3() + max.as_vec3()) * 0.5;

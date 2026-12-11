@@ -536,6 +536,12 @@ impl LevelView {
                     if same {
                         continue;
                     }
+                    if level.boundary_solid(cell) {
+                        continue;
+                    }
+                    if prev.is_none() && level.entities_at_cell(cell).next().is_some() {
+                        continue;
+                    }
                     if prev.is_none() {
                         new_count += 1;
                         if new_count > room {
@@ -575,6 +581,7 @@ impl LevelView {
         limits: &LevelLimits,
     ) -> bool {
         if (level.data.entities.len() as u32) >= limits.max_entities
+            || level.boundary_solid(cell)
             || !level.can_place_entity_at(cell, kind)
         {
             return false;

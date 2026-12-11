@@ -541,6 +541,9 @@ pub fn place_cmd_for_cell_with_rot(
 
     let data = build_block_data(brush.kind, brush.shape, rot, brush.waterlogged, cell);
     let previous = level.get_block(cell).cloned();
+    if previous.is_none() && level.entities_at_cell(cell).next().is_some() {
+        return None;
+    }
 
     if previous
         .as_ref()
