@@ -565,6 +565,7 @@ impl App {
                     }
                 }
                 View3dEvent::Hover { .. } | View3dEvent::HoverMesh { .. } => {}
+                View3dEvent::GpuPickHit { .. } => {}
                 click @ (View3dEvent::GroundClick { .. } | View3dEvent::MeshClick { .. }) => {
                     let button = button_rc.get();
                     let erase = matches!(button, Some(PointerButton::Secondary));

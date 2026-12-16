@@ -11,8 +11,8 @@ pub fn popup_anim_config(key: &str) -> AnimatedVisibilityConfig {
     AnimatedVisibilityConfig {
         key: key.into(),
         spec: AnimationSpec::tween(Duration::from_millis(200), Easing::EaseOut),
-        enter: EnterTransition::ScaleIn { initial: 0.95 },
-        exit: ExitTransition::ScaleOut { target: 0.95 },
+        enter: EnterTransition::scale_in(0.95),
+        exit: ExitTransition::scale_out(0.95),
     }
 }
 
