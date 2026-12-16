@@ -30,11 +30,11 @@ dev = []
 dev_native = ["dev"]
 
 [dependencies]
-repame-sim = "0.3.50"
-repame-input = "0.3.50"
-repame-shell = "0.3.50"
-repame-view3d = "0.3.50"
-repame-rapier3d = "0.3.50"
+repame-sim = "0.3.52"
+repame-input = "0.3.52"
+repame-shell = "0.3.52"
+repame-view3d = "0.3.52"
+repame-rapier3d = "0.3.52"
 bevy_ecs = "0.20"
 repose-core = "0.39"
 repose-ui = "0.39"

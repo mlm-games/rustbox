@@ -151,6 +151,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
+ "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -1496,7 +1497,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1934,6 +1935,12 @@ dependencies = [
  "libm",
  "serde_core",
 ]
+
+[[package]]
+name = "glam"
+version = "0.34.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "627003914c6057c9c8f0832ee4f870b5a4f599d0cfa83f4072675114860cd0ff"
 
 [[package]]
 name = "glamx"
@@ -3642,7 +3649,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54a351c59c9045dfd196da7bc84279dbe6d891c2fc0bb19b988de169dd60f1c9"
 dependencies = [
  "libc",
- "windows-sys 0.101.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4424,18 +4431,18 @@ checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
 
 [[package]]
 name = "repame-atlas"
-version = "0.3.50"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f758e905efe93caa6895fd754d128fc8dee02f543a059a012642b3d138fbde8a"
+checksum = "90e37f0469d1174aa64dfc697a6b1cd0211ae981c114f166f794dee194f718da"
 
 [[package]]
 name = "repame-input"
-version = "0.3.50"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "370dde8f80a19d8a771a9131896d9dd1fc47d589d20bfba6488a120bb5074c24"
+checksum = "53b25016b838795fb53cbb221f97f6f15145859b7c4c9692021f20b433006e33"
 dependencies = [
  "bevy_ecs",
- "glam 0.33.12",
+ "glam 0.34.3",
  "repame-sim",
  "repose-core",
  "serde",
@@ -4443,12 +4450,12 @@ dependencies = [
 
 [[package]]
 name = "repame-rapier3d"
-version = "0.3.50"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c33906999470b7457a45de6040ea8e458461e5b5a76226697d7a5ab3e8861f5a"
+checksum = "be816f4738e83e1155ffb499bf24bd846422f494cde8bb3a2d4a67f17f6348b8"
 dependencies = [
  "bevy_ecs",
- "glam 0.33.12",
+ "glam 0.34.3",
  "log",
  "rapier3d",
  "repame-sim",
@@ -4469,9 +4476,9 @@ dependencies = [
 
 [[package]]
 name = "repame-save"
-version = "0.3.50"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de0467008f8079592b41a6faa8cc7a4ff39f4b1bd205806a0dde081ab95ad44e"
+checksum = "9b8cdc6c42e10af7f61137689d932d9ce37a59a1effb2be0ef6052087e551900"
 dependencies = [
  "game-utils",
  "repame-input",
@@ -4483,13 +4490,13 @@ dependencies = [
 
 [[package]]
 name = "repame-shell"
-version = "0.3.50"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "574ae5d7ff79bacd4c545cc939c73b97d5714f148202db75cf97e50b704b213d"
+checksum = "8722d8f90637ef4e4a0cb2e937657bc105999efeacf20aa02ff205cf2a0478f0"
 dependencies = [
  "anyhow",
  "cpal",
- "glam 0.33.12",
+ "glam 0.34.3",
  "js-sys",
  "log",
  "ndk-sys 0.6.0+11769913",
@@ -4511,12 +4518,12 @@ dependencies = [
 
 [[package]]
 name = "repame-sim"
-version = "0.3.50"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "241b344d90292b2bd99fc36c0e38eb51bf080a350db23305230be2900a5da8e9"
+checksum = "f8c8f3da01e7e30f41e05cf358599405edaa31804bbf162e1310b5cc9f6ae768"
 dependencies = [
  "bevy_ecs",
- "glam 0.33.12",
+ "glam 0.34.3",
  "log",
  "serde",
  "web-time",
@@ -4524,13 +4531,13 @@ dependencies = [
 
 [[package]]
 name = "repame-view2d"
-version = "0.3.50"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "715743eb7e9c3b59bada8ffdccfce951f09f8f037c4c0121cc772e550df7e6a3"
+checksum = "b07501d11b535e7a59ef52da9a6a7a5892ad2d49bdf53fb791c6708631d7ffad"
 dependencies = [
  "anyhow",
  "bytemuck",
- "glam 0.33.12",
+ "glam 0.34.3",
  "log",
  "renamite-model",
  "renamite-player",
@@ -4547,12 +4554,12 @@ dependencies = [
 
 [[package]]
 name = "repame-view3d"
-version = "0.3.50"
+version = "0.3.52"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5640971bbeddb7aa8ad4bd7d96c8fc3f8abfca7f5185aed603fd4a6e1597f3e"
+checksum = "39f2daf647039e7ff14621fcce472e970cb069b55db9071cedfa327334ef7000"
 dependencies = [
  "bytemuck",
- "glam 0.33.12",
+ "glam 0.34.3",
  "gltf",
  "image",
  "log",
@@ -4971,7 +4978,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.4.15",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -4984,7 +4991,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5409,10 +5416,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6458,7 +6465,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6585,15 +6592,6 @@ name = "windows-sys"
 version = "0.52.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
-dependencies = [
- "windows-targets",
-]
-
-[[package]]
-name = "windows-sys"
-version = "0.59.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1e38bc4d79ed67fd075bcc251a1c39b32a1776bbe92e5bef1f0bf1f8c531853b"
 dependencies = [
  "windows-targets",
 ]
