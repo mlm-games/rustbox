@@ -94,6 +94,7 @@ struct App {
     phase_t: f32,
     pending_mode: Option<MakerMode>,
     refocus_root: bool,
+    geom: GeomHandle,
 }
 
 impl App {
@@ -212,6 +213,7 @@ impl App {
             phase_t: 0.0,
             pending_mode: None,
             refocus_root: false,
+            geom: GeomHandle::new(),
         }
     }
 
@@ -504,7 +506,7 @@ impl App {
         let shift_rc = self.shift.clone();
         let looked_rc = self.looked.clone();
         let desc = frame.desc;
-        let viewport = Viewport3d(frame, GeomHandle::new(), "scene.main", desc, move |ev| {
+        let viewport = Viewport3d(frame, self.geom.clone(), "scene.main", desc, move |ev| {
             let mut c = cam_rc.get();
             let (play_live, in_edit, ui_wants_pointer, ctrl) = {
                 let Ok(sim) = sim_rc.try_borrow() else {
