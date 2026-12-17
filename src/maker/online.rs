@@ -417,8 +417,8 @@ fn age_hours_from_created_at(created_at: &str) -> Option<f64> {
 
     let days_since_epoch = era * 146_097 + doe - 719_468;
     let created = days_since_epoch * SECS_PER_DAY + hour * 3600 + minute * 60 + second;
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    let now = web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(created);
 

@@ -45,8 +45,8 @@ fn collection_key(name: &str) -> String {
         })
         .take(32)
         .collect();
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    let nanos = web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let mut rand_bytes = [0u8; 4];
@@ -68,8 +68,8 @@ pub fn save_to_collection(
     level: &mut LevelDocument,
 ) -> anyhow::Result<String> {
     if level.data.created_at == 0 {
-        level.data.created_at = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
+        level.data.created_at = web_time::SystemTime::now()
+            .duration_since(web_time::UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0);
     }

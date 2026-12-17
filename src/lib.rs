@@ -1569,8 +1569,8 @@ impl App {
                                 .collect();
                             level.data.clear_condition = self.menus.info_clear_condition;
                             if level.data.created_at == 0 {
-                                level.data.created_at = std::time::SystemTime::now()
-                                    .duration_since(std::time::UNIX_EPOCH)
+                                level.data.created_at = web_time::SystemTime::now()
+                                    .duration_since(web_time::UNIX_EPOCH)
                                     .map(|d| d.as_secs())
                                     .unwrap_or(0);
                             }
